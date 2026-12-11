@@ -1,5 +1,14 @@
 # @rozenite/require-profiler-plugin
 
+## 2.8.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rozenite/plugin-bridge@2.8.1
+  - @rozenite/tools@2.8.1
+  - @rozenite/ui@2.8.1
+
 ## 2.8.0
 
 ### Patch Changes

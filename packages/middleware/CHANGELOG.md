@@ -1,5 +1,18 @@
 # @rozenite/middleware
 
+## 2.8.1
+
+### Patch Changes
+
+- [#597](https://github.com/callstackincubator/rozenite/pull/597) [`df89cf2`](https://github.com/callstackincubator/rozenite/commit/df89cf2095c4ed1204c30de9f4f7486a56416006) Thanks [@borisyankov](https://github.com/borisyankov)! - Fix `rozenite agent` commands failing with `Unexpected server response: 401` when the dev server reports an IPv6 loopback address (`[::1]` or `[::ffff:7f00:1]`), as Expo does when Metro listens on a dual-stack socket. The debugger connection now presents `127.0.0.1` as its origin in that case. When `REACT_NATIVE_PACKAGER_HOSTNAME` is set, an Expo dev server is given that host instead, which is the one it expects.
+
+- Updated dependencies []:
+  - @rozenite/agent-shared@2.8.1
+  - @rozenite/app@2.8.1
+  - @rozenite/runtime@2.8.1
+  - @rozenite/shell@2.8.1
+  - @rozenite/tools@2.8.1
+
 ## 2.8.0
 
 ### Patch Changes

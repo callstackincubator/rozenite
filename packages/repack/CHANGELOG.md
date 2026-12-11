@@ -1,5 +1,14 @@
 # @rozenite/repack
 
+## 2.8.1
+
+### Patch Changes
+
+- Updated dependencies [[`df89cf2`](https://github.com/callstackincubator/rozenite/commit/df89cf2095c4ed1204c30de9f4f7486a56416006)]:
+  - @rozenite/middleware@2.8.1
+  - @rozenite/runtime@2.8.1
+  - @rozenite/tools@2.8.1
+
 ## 2.8.0
 
 ### Patch Changes

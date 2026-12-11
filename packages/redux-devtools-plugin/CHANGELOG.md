@@ -1,5 +1,17 @@
 # @rozenite/redux-devtools-plugin
 
+## 2.8.1
+
+### Patch Changes
+
+- [#592](https://github.com/callstackincubator/rozenite/pull/592) [`af8af7b`](https://github.com/callstackincubator/rozenite/commit/af8af7b0db98212973acad73fbb6b0dba740c51b) Thanks [@borisyankov](https://github.com/borisyankov)! - Update the `immutable`, `lodash-es`, and `fast-uri` versions bundled into the Redux DevTools panel to releases that fix their published security advisories.
+
+- Updated dependencies []:
+  - @rozenite/agent-bridge@2.8.1
+  - @rozenite/agent-shared@2.8.1
+  - @rozenite/plugin-bridge@2.8.1
+  - @rozenite/tools@2.8.1
+
 ## 2.8.0
 
 ### Minor Changes

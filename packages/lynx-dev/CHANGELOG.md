@@ -1,5 +1,12 @@
 # @rozenite/lynx-dev
 
+## 2.8.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rozenite/lynx@2.8.1
+
 ## 2.8.0
 
 ### Patch Changes

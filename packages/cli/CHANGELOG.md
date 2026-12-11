@@ -1,5 +1,14 @@
 # rozenite
 
+## 2.8.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rozenite/agent-sdk@2.8.1
+  - @rozenite/agent-shared@2.8.1
+  - @rozenite/tools@2.8.1
+
 ## 2.8.0
 
 ### Patch Changes

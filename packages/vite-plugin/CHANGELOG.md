@@ -1,5 +1,13 @@
 # @rozenite/vite-plugin
 
+## 2.8.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rozenite/tools@2.8.1
+  - @rozenite/ui@2.8.1
+
 ## 2.8.0
 
 ### Patch Changes

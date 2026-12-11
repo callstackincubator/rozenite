@@ -1,5 +1,15 @@
 # @rozenite/react-navigation-plugin
 
+## 2.8.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rozenite/agent-bridge@2.8.1
+  - @rozenite/agent-shared@2.8.1
+  - @rozenite/plugin-bridge@2.8.1
+  - @rozenite/ui@2.8.1
+
 ## 2.8.0
 
 ### Patch Changes

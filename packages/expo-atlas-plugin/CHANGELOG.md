@@ -1,5 +1,12 @@
 # @rozenite/expo-atlas-plugin
 
+## 2.8.1
+
+### Patch Changes
+
+- Updated dependencies []:
+  - @rozenite/plugin-bridge@2.8.1
+
 ## 2.8.0
 
 ### Patch Changes
