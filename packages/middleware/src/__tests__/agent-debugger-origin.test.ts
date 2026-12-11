@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   fetchExpoDebuggerOrigin,
@@ -57,6 +57,7 @@ const expoDebuggerServer = (canonicalHost: string) =>
   });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
   const instance = server;
   server = null;
   if (instance) {
@@ -77,8 +78,25 @@ describe('getDebuggerWebSocketOrigin', () => {
     );
   });
 
-  it('preserves an IPv6 loopback host', () => {
-    expect(getDebuggerWebSocketOrigin('ws://[::1]:8081/debug')).toBe('http://[::1]:8081');
+  it.each([
+    'ws://[::1]:8081/debug',
+    'ws://[0:0:0:0:0:0:0:1]:8081/debug',
+    'ws://[::ffff:7f00:1]:8081/debug',
+    'ws://[::ffff:127.0.0.1]:8081/debug',
+  ])('maps the IPv6 loopback host in %s to one the dev server accepts', (url) => {
+    expect(getDebuggerWebSocketOrigin(url)).toBe('http://127.0.0.1:8081');
+  });
+
+  it('keeps the scheme mapping when rewriting an IPv6 loopback host', () => {
+    expect(getDebuggerWebSocketOrigin('wss://[::1]:8443/debug')).toBe('https://127.0.0.1:8443');
+  });
+
+  it.each([
+    ['ws://[::]:8081/debug', 'http://[::]:8081'],
+    ['ws://[fe80::1]:8081/debug', 'http://[fe80::1]:8081'],
+    ['ws://[::ffff:c0a8:101]:8081/debug', 'http://[::ffff:c0a8:101]:8081'],
+  ])('leaves the non-loopback IPv6 host in %s alone', (url, origin) => {
+    expect(getDebuggerWebSocketOrigin(url)).toBe(origin);
   });
 });
 
@@ -91,6 +109,26 @@ describe('fetchExpoDebuggerOrigin', () => {
     );
     expect(requests[0].url).toBe('/_expo/debugger?appId=com.example.app');
   });
+
+  it('maps an IPv6 loopback answer from Expo to an accepted origin', async () => {
+    const { port } = await expoDebuggerServer('[::ffff:7f00:1]:8081');
+
+    await expect(fetchExpoDebuggerOrigin('127.0.0.1', port, 'com.example.app')).resolves.toBe(
+      'http://127.0.0.1:8081',
+    );
+  });
+
+  it.each(['127.0.0.1:8081', '[::ffff:7f00:1]:8081', '[::1]:8081', 'localhost:8081'])(
+    'uses REACT_NATIVE_PACKAGER_HOSTNAME as the host when Expo answers %s',
+    async (answeredHost) => {
+      vi.stubEnv('REACT_NATIVE_PACKAGER_HOSTNAME', ' localhost ');
+      const { port } = await expoDebuggerServer(answeredHost);
+
+      await expect(fetchExpoDebuggerOrigin('127.0.0.1', port, 'com.example.app')).resolves.toBe(
+        'http://localhost:8081',
+      );
+    },
+  );
 
   it("sends no Origin header, which is what gets it past Expo's own check", async () => {
     const { port, requests } = await expoDebuggerServer('127.0.0.1:8081');
@@ -193,6 +231,22 @@ describe('resolveDebuggerOrigin', () => {
   });
 
   it('falls back to the target URL when Expo does not answer', async () => {
+    const { port } = await startServer((_req, res) => {
+      res.writeHead(404).end();
+    });
+
+    await expect(
+      resolveDebuggerOrigin({
+        host: '127.0.0.1',
+        port,
+        appId: 'com.example.app',
+        webSocketDebuggerUrl: 'ws://127.0.0.1:8081/inspector/debug',
+      }),
+    ).resolves.toBe('http://127.0.0.1:8081');
+  });
+
+  it('ignores REACT_NATIVE_PACKAGER_HOSTNAME when the dev server is not Expo', async () => {
+    vi.stubEnv('REACT_NATIVE_PACKAGER_HOSTNAME', 'localhost');
     const { port } = await startServer((_req, res) => {
       res.writeHead(404).end();
     });
