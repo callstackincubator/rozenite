@@ -11,6 +11,19 @@ const formatHost = (host: string): string =>
   host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
 
 /**
+ * The loopback host every dev server accepts as an `Origin`. It is on
+ * React Native's allow-list and is Expo's default `serverBaseUrl` host.
+ */
+const LOOPBACK_ORIGIN_HOSTNAME = '127.0.0.1';
+
+/**
+ * `[::1]`, or an IPv4-mapped address in 127.0.0.0/8. `URL` has already
+ * canonicalised the literal by the time we see it, so
+ * `[::ffff:127.0.0.1]` and `[0:0:0:0:0:0:0:1]` arrive in these forms.
+ */
+const IPV6_LOOPBACK_HOSTNAME = /^\[(?:::1|::ffff:7f[0-9a-f]{2}:[0-9a-f]{1,4})\]$/;
+
+/**
  * The `Origin` a debugger WebSocket must present, derived from the URL it
  * connects to.
  *
@@ -20,11 +33,21 @@ const formatHost = (host: string): string =>
  * `localhost` and it answers `localhost`, ask it as `127.0.0.1` and it
  * answers `127.0.0.1`. It is still the right fallback: it preserves an
  * explicitly configured remote or `wss:` dev server, and React Native's
- * own middleware accepts any loopback spelling.
+ * own middleware accepts `localhost` and `127.0.0.1`.
+ *
+ * It does not accept IPv6 loopback, though: its allow-list is `localhost`,
+ * `127.0.0.1`, `0.0.0.0` and `[::]`, so an `Origin` of `[::1]` or
+ * `[::ffff:7f00:1]` is refused with a 401. Those are what a dev server
+ * listening on a dual-stack socket reports, so they are rewritten to
+ * `127.0.0.1`, keeping the port.
  */
 export const getDebuggerWebSocketOrigin = (webSocketDebuggerUrl: string): string => {
   const url = new URL(webSocketDebuggerUrl);
   const protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
+
+  if (IPV6_LOOPBACK_HOSTNAME.test(url.hostname)) {
+    url.hostname = LOOPBACK_ORIGIN_HOSTNAME;
+  }
 
   return `${protocol}//${url.host}`;
 };
@@ -85,10 +108,15 @@ const requestExpoInspectorApp = (
  * from the address we happen to be using.
  *
  * `/_expo/debugger` resolves its target by querying `/json/list` through
- * `serverBaseUrl` itself, so the `webSocketDebuggerUrl` it returns always
+ * `serverBaseUrl` itself, so the `webSocketDebuggerUrl` it returns
  * carries Expo's canonical host regardless of how this request is
  * addressed. That makes it an authoritative answer rather than another
  * guess.
+ *
+ * The exception is a dev server listening on a dual-stack socket, where
+ * Expo answers with the IPv6 loopback address the connection arrived on
+ * (`[::1]`, `[::ffff:7f00:1]`). No dev server accepts that as an `Origin`,
+ * so `getDebuggerWebSocketOrigin` maps it to `127.0.0.1`.
  *
  * Used for the `Origin` only. The route reports a single app and filters
  * to pages that support native reloads, so it is not a substitute for

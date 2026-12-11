@@ -77,8 +77,25 @@ describe('getDebuggerWebSocketOrigin', () => {
     );
   });
 
-  it('preserves an IPv6 loopback host', () => {
-    expect(getDebuggerWebSocketOrigin('ws://[::1]:8081/debug')).toBe('http://[::1]:8081');
+  it.each([
+    'ws://[::1]:8081/debug',
+    'ws://[0:0:0:0:0:0:0:1]:8081/debug',
+    'ws://[::ffff:7f00:1]:8081/debug',
+    'ws://[::ffff:127.0.0.1]:8081/debug',
+  ])('maps the IPv6 loopback host in %s to one the dev server accepts', (url) => {
+    expect(getDebuggerWebSocketOrigin(url)).toBe('http://127.0.0.1:8081');
+  });
+
+  it('keeps the scheme mapping when rewriting an IPv6 loopback host', () => {
+    expect(getDebuggerWebSocketOrigin('wss://[::1]:8443/debug')).toBe('https://127.0.0.1:8443');
+  });
+
+  it.each([
+    ['ws://[::]:8081/debug', 'http://[::]:8081'],
+    ['ws://[fe80::1]:8081/debug', 'http://[fe80::1]:8081'],
+    ['ws://[::ffff:c0a8:101]:8081/debug', 'http://[::ffff:c0a8:101]:8081'],
+  ])('leaves the non-loopback IPv6 host in %s alone', (url, origin) => {
+    expect(getDebuggerWebSocketOrigin(url)).toBe(origin);
   });
 });
 
@@ -90,6 +107,14 @@ describe('fetchExpoDebuggerOrigin', () => {
       'http://localhost:8081',
     );
     expect(requests[0].url).toBe('/_expo/debugger?appId=com.example.app');
+  });
+
+  it('maps an IPv6 loopback answer from Expo to an accepted origin', async () => {
+    const { port } = await expoDebuggerServer('[::ffff:7f00:1]:8081');
+
+    await expect(fetchExpoDebuggerOrigin('127.0.0.1', port, 'com.example.app')).resolves.toBe(
+      'http://127.0.0.1:8081',
+    );
   });
 
   it("sends no Origin header, which is what gets it past Expo's own check", async () => {
