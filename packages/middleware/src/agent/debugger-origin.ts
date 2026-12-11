@@ -52,6 +52,14 @@ export const getDebuggerWebSocketOrigin = (webSocketDebuggerUrl: string): string
   return `${protocol}//${url.host}`;
 };
 
+/**
+ * The host Expo was told to use for its dev server URLs, which is then
+ * the host of its `serverBaseUrl`. Readable here because the agent
+ * session runs inside the dev server's own process.
+ */
+const getExpoHostnameOverride = (): string | null =>
+  process.env.REACT_NATIVE_PACKAGER_HOSTNAME?.trim() || null;
+
 type ExpoInspectorApp = {
   webSocketDebuggerUrl?: unknown;
 };
@@ -113,10 +121,16 @@ const requestExpoInspectorApp = (
  * addressed. That makes it an authoritative answer rather than another
  * guess.
  *
- * The exception is a dev server listening on a dual-stack socket, where
- * Expo answers with the IPv6 loopback address the connection arrived on
- * (`[::1]`, `[::ffff:7f00:1]`). No dev server accepts that as an `Origin`,
- * so `getDebuggerWebSocketOrigin` maps it to `127.0.0.1`.
+ * That held up to `@expo/cli` 58.1.15. Later versions query `/json/list`
+ * through the address this request arrived on, so the host in the answer
+ * says how we connected, not what `serverBaseUrl` is: `127.0.0.1`, or on
+ * a dual-stack socket an IPv6 loopback address (`[::1]`,
+ * `[::ffff:7f00:1]`) that no dev server accepts as an `Origin`. Two
+ * things put that right. `getDebuggerWebSocketOrigin` maps IPv6 loopback
+ * to `127.0.0.1`, Expo's default host. And when
+ * `REACT_NATIVE_PACKAGER_HOSTNAME` is set, which is the only thing that
+ * moves `serverBaseUrl` off that default, its value replaces the host of
+ * the answer; on older versions the two already agree.
  *
  * Used for the `Origin` only. The route reports a single app and filters
  * to pages that support native reloads, so it is not a substitute for
@@ -138,7 +152,19 @@ export const fetchExpoDebuggerOrigin = async (
   }
 
   try {
-    return getDebuggerWebSocketOrigin(app.webSocketDebuggerUrl);
+    const hostnameOverride = getExpoHostnameOverride();
+
+    if (!hostnameOverride) {
+      return getDebuggerWebSocketOrigin(app.webSocketDebuggerUrl);
+    }
+
+    const url = new URL(app.webSocketDebuggerUrl);
+    const protocol = url.protocol === 'wss:' ? 'https:' : 'http:';
+    // Through `URL` so the host comes out the way a browser would send it.
+    const origin = new URL(`${protocol}//${formatHost(hostnameOverride)}`);
+    origin.port = url.port;
+
+    return origin.origin;
   } catch {
     return null;
   }
